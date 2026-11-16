@@ -7,6 +7,7 @@ default:
 
 test:
     pnpm exec tsc --noEmit -p .
+    node --test test/*.test.ts
 
 pack: test
     rm -rf .pack && mkdir .pack

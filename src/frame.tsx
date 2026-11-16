@@ -23,6 +23,7 @@ import { CommandPalette, type PaletteItem } from './command-palette'
 import { ConfirmDialog, type ConfirmRequest } from './dialog'
 import { Toast } from './feedback'
 import { activeModule, type Module, type SubItem } from './nav'
+import { NAV_WIDE_QUERY, readNavChoice, resolveNavOpen, writeNavChoice } from './nav-state'
 
 export type FrameCtx = {
   toast: (message: string) => void
@@ -84,6 +85,12 @@ export interface FrameProps {
    * The surface owns its width and whether it is open.
    */
   aside?: ReactNode
+  /**
+   * Whether the sub menu is open before the person has chosen. Left out, it is
+   * open on a screen 1100px wide or more and closed below that. Their own
+   * choice, once made, is remembered and wins over this.
+   */
+  defaultNavOpen?: boolean
   children: ReactNode
 }
 
@@ -120,11 +127,21 @@ export function Frame({
   assistant,
   assistantLabel = 'Assistant',
   aside,
+  defaultNavOpen,
   children,
 }: FrameProps) {
   const mod = activeModule(pathname, modules)
 
-  const [navOpen, setNavOpen] = useState(false)
+  // null until the person chooses: then the default and the width decide.
+  // Read after mount, so the server and the first client render agree; until
+  // then frame.css opens the panel on a wide screen by itself (no flash).
+  const [navChoice, setNavChoice] = useState<boolean | null>(null)
+  const [wide, setWide] = useState(false)
+  const navOpen = resolveNavOpen(navChoice, defaultNavOpen, wide)
+  const setNav = useCallback((open: boolean, remember: boolean) => {
+    setNavChoice(open)
+    if (remember) writeNavChoice(open)
+  }, [])
   const [chatOpen, setChatOpen] = useState(false)
   const [chatWide, setChatWide] = useState(false)
   const [cmdkOpen, setCmdkOpen] = useState(false)
@@ -144,8 +161,18 @@ export function Frame({
   // The sub panel overlays the content on a narrow screen, which is a body-level
   // concern: the rule that positions it is in frame.css, keyed off this class.
   useEffect(() => {
+    setNavChoice(readNavChoice())
+    const mq = window.matchMedia(NAV_WIDE_QUERY)
+    setWide(mq.matches)
+    const on = (e: MediaQueryListEvent) => setWide(e.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+
+  useEffect(() => {
     document.body.classList.toggle('nav-open', navOpen)
-    return () => document.body.classList.remove('nav-open')
+    document.body.classList.toggle('nav-closed', !navOpen)
+    return () => document.body.classList.remove('nav-open', 'nav-closed')
   }, [navOpen])
 
   useEffect(() => {
@@ -160,10 +187,10 @@ export function Frame({
   }, [])
 
   const onModuleClick = (m: Module) => {
-    if (m.href === mod.href) setNavOpen((v) => !v)
+    if (m.href === mod.href) setNav(!navOpen, true)
     else {
       onNavigate(m.href)
-      setNavOpen(true)
+      setNav(true, false)
     }
   }
 
@@ -222,7 +249,7 @@ export function Frame({
               className="nav-item rail-toggle"
               aria-label="Toggle menu"
               aria-expanded={navOpen}
-              onClick={() => setNavOpen((v) => !v)}
+              onClick={() => setNav(!navOpen, true)}
             >
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 3.5 4.5 4.5L6 12.5" /></svg>
               <RailTip title={navOpen ? 'Hide menu' : 'Show menu'} />
@@ -258,16 +285,16 @@ export function Frame({
         <div className="main">
           <header className="topbar">
             {topbarLeft}
-            <button className="search-hint" onClick={() => setCmdkOpen(true)}>
+            <button className="search-hint" aria-label="Search or run a command" onClick={() => setCmdkOpen(true)}>
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="7" cy="7" r="5" /><path d="m11 11 3 3" /></svg>
-              Search or run a command… <kbd>⌘K</kbd>
+              <span className="search-text">Search or run a command…</span> <kbd>⌘K</kbd>
             </button>
             <div className="top-actions">
               {topbarRight}
               {assistant && (
-                <button className="chat-toggle" onClick={() => setChatOpen((v) => !v)} aria-expanded={chatOpen}>
+                <button className="chat-toggle" aria-label={assistantLabel} onClick={() => setChatOpen((v) => !v)} aria-expanded={chatOpen}>
                   <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H6l-3.2 2.6a.4.4 0 0 1-.65-.31L2 11V3.5Z" /></svg>
-                  {assistantLabel}
+                  <span className="chat-label">{assistantLabel}</span>
                 </button>
               )}
             </div>

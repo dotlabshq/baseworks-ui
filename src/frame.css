@@ -53,6 +53,13 @@ body.nav-open .rail-toggle svg{transform:rotate(180deg)}
   background:var(--surface);border-right:1px solid var(--line);
 }
 body.nav-open .subrail{width:192px}
+/* Before the frame has read the person's choice (server render, first paint)
+   a wide screen shows the panel open; once it has, the body carries nav-open or
+   nav-closed and these rules defer to it. */
+@media(min-width:1100px){
+  body:not(.nav-open):not(.nav-closed) .subrail{width:192px}
+  body:not(.nav-open):not(.nav-closed) .rail-toggle svg{transform:rotate(180deg)}
+}
 .subrail-inner{width:192px;height:100%;display:flex;flex-direction:column}
 .subrail-head{padding:20px 16px 10px}
 .subrail-head .mn{font-family:var(--sans);font-weight:600;font-size:15px}
@@ -211,4 +218,11 @@ body.nav-open .subrail{width:192px}
 @media(max-width:900px){
   body.nav-open .subrail{position:fixed;left:64px;top:0;height:100vh;box-shadow:var(--shadow);z-index:45}
   .chat.open,.chat.open.expanded{position:fixed;right:0;z-index:50;width:min(400px,100vw)}
+  /* The top bar stays on one line: search and the assistant shrink to their icons. */
+  .topbar{padding:12px 16px;gap:8px;flex-wrap:nowrap}
+  .search-hint{flex:none;max-width:none;width:34px;height:34px;padding:0;justify-content:center}
+  .search-hint .search-text,.search-hint kbd{display:none}
+  .top-actions{flex:none;min-width:0}
+  .chat-toggle{width:34px;height:34px;padding:0;justify-content:center}
+  .chat-toggle .chat-label{display:none}
 }

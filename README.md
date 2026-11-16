@@ -168,6 +168,12 @@ Also here, because every surface was otherwise writing them again:
 `useResource` (loading, error, refresh, `enabled`), and the formatters `age`,
 `until`, `untilEpoch`, `money`, `amount`.
 
+### The sub menu
+
+It starts open at 1100px and wider, closed below. The person's own toggle is
+kept in `localStorage` and wins; `defaultNavOpen` on `Frame` changes the default.
+Below 900px the top bar shows search and the assistant as icons only.
+
 ## How it is consumed
 
 The package ships **source**, not a build: consumers list it in
