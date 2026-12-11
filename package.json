@@ -2,6 +2,10 @@
   "name": "@baseworks/ui",
   "version": "0.3.0",
   "description": "The baseworks design system: tokens, primitives and the application frame. Plain CSS and React, no utility framework.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dotlabshq/baseworks-ui.git"
+  },
   "type": "module",
   "publishConfig": {
     "access": "public"
